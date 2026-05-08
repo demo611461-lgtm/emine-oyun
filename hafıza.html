@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Hafıza Oyunu</title>
+
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    margin: 0;
+    background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+}
+
+h1 { margin-top: 15px; }
+
+#info {
+    margin-top: 10px;
+    font-size: 18px;
+}
+
+#game {
+    display: grid;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.card {
+    width: 80px;
+    height: 80px;
+    background: #333;
+    color: white;
+    font-size: 28px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: 0.3s;
+}
+
+.open {
+    background: white;
+    color: black;
+}
+
+.matched {
+    background: #2ecc71;
+    pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<h1>🎮 Hafıza Oyunu</h1>
+
+<div id="info">
+📊 Seviye: <span id="level">1</span> |
+⏱ Süre: <span id="time">0</span> |
+🎯 Hamle: <span id="moves">0</span>
+</div>
+
+<div id="game"></div>
+
+<br>
+<button onclick="anaSayfa()">🏠 Ana Sayfa</button>
+
+<script>
+
+let level = 1;
+let maxLevel = 10;
+let emojis = ["🍎","🚗","🐱","⚽","🍕","🎧","📱","🚀","🌟","🔥","🎮","🍔","🐶","🏀","🎵","📚"];
+
+let first, second, lock;
+let moves, matched, time;
+let timer;
+
+function baslat() {
+    document.getElementById("level").innerText = level;
+
+    let size = Math.min(2 + Math.floor(level/2), 6); // max 6x6
+    let total = size * size;
+
+    // çift sayı yap
+    if (total % 2 !== 0) total--;
+
+    let secilen = emojis.slice(0, total/2);
+    let kartlar = [...secilen, ...secilen].sort(() => Math.random() - 0.5);
+
+    let game = document.getElementById("game");
+    game.innerHTML = "";
+    game.style.gridTemplateColumns = `repeat(${size}, 80px)`;
+
+    first = null;
+    second = null;
+    lock = false;
+    moves = 0;
+    matched = 0;
+    time = 0;
+
+    document.getElementById("moves").innerText = moves;
+    document.getElementById("time").innerText = time;
+
+    clearInterval(timer);
+    timer = setInterval(() => {
+        time++;
+        document.getElementById("time").innerText = time;
+    }, 1000);
+
+    kartlar.forEach(emoji => {
+        let card = document.createElement("div");
+        card.className = "card";
+        card.innerText = "?";
+
+        card.onclick = () => {
+            if (lock || card.classList.contains("open")) return;
+
+            card.innerText = emoji;
+            card.classList.add("open");
+
+            if (!first) {
+                first = card;
+            } else {
+                second = card;
+                lock = true;
+                moves++;
+                document.getElementById("moves").innerText = moves;
+
+                if (first.innerText === second.innerText) {
+                    first.classList.add("matched");
+                    second.classList.add("matched");
+                    matched += 2;
+                    reset();
+
+                    if (matched === kartlar.length) {
+                        setTimeout(seviyeAtla, 600);
+                    }
+
+                } else {
+                    setTimeout(() => {
+                        first.innerText = "?";
+                        second.innerText = "?";
+                        first.classList.remove("open");
+                        second.classList.remove("open");
+                        reset();
+                    }, 700);
+                }
+            }
+        };
+
+        game.appendChild(card);
+    });
+}
+
+function reset() {
+    first = null;
+    second = null;
+    lock = false;
+}
+
+function seviyeAtla() {
+    clearInterval(timer);
+
+    if (level < maxLevel) {
+        level++;
+        alert("🎉 Seviye Atladın! Yeni Seviye: " + level);
+        baslat();
+    } else {
+        bitir();
+    }
+}
+
+function bitir() {
+    let puan = Math.max(1000 - (level * 50 + time * 5 + moves * 5), 100);
+
+    let toplam = localStorage.getItem("skor") || 0;
+    toplam = parseInt(toplam) + puan;
+    localStorage.setItem("skor", toplam);
+
+    alert("🏆 Oyun Bitti!\nPuanın: " + puan);
+}
+
+function anaSayfa() {
+    window.location.href = "index.html";
+}
+
+baslat();
+
+</script>
+
+</body>
+</html>

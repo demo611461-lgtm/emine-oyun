@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Eğitim Platformu</title>
+
+<style>
+
+body {
+    margin: 0;
+    font-family: Arial;
+    background: linear-gradient(270deg, #4facfe, #6a11cb, #2575fc);
+    background-size: 600% 600%;
+    animation: bgAnim 10s ease infinite;
+    color: white;
+    text-align: center;
+    transition: 0.4s;
+}
+
+.dark {
+    background: #111;
+    color: #eee;
+}
+
+@keyframes bgAnim {
+    0% {background-position: 0% 50%;}
+    50% {background-position: 100% 50%;}
+    100% {background-position: 0% 50%;}
+}
+
+.container {
+    margin-top: 80px;
+}
+
+/* 🔥 GRID */
+.button-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:20px;
+
+    max-width:900px;
+    margin:30px auto;
+}
+
+/* 🔥 BÜYÜK OYUN KARTLARI */
+.button-grid button {
+    margin:0;
+
+    padding:45px 20px;
+    font-size:24px;
+    font-weight:bold;
+
+    min-height:140px;
+
+    border-radius:20px;
+    border:none;
+
+    cursor:pointer;
+    transition:0.3s;
+
+    box-shadow:0 10px 25px rgba(0,0,0,0.3);
+
+    background:rgba(255,255,255,0.15);
+    color:white;
+
+    backdrop-filter: blur(5px);
+}
+
+.button-grid button:hover {
+    transform:scale(1.08);
+    box-shadow:0 15px 40px rgba(0,229,255,0.5);
+    background:rgba(0,229,255,0.25);
+}
+
+/* MODE BUTTON */
+.modeBtn {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    padding:10px 15px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+/* CURSOR EFFECT */
+#cursor {
+    width: 20px;
+    height: 20px;
+    background: white;
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    box-shadow: 0 0 20px white, 0 0 40px white;
+}
+
+</style>
+
+</head>
+<body>
+
+<div id="cursor"></div>
+
+<button class="modeBtn" onclick="toggleMode()">🌙</button>
+
+<div class="container">
+
+    <h1 id="welcome"></h1>
+    <p>Bir oyun seç ve maceraya başla 🚀</p>
+
+    <h3>🏆 Skorun: <span id="score">0</span></h3>
+
+    <!-- 🔥 3x2 KART MENÜ -->
+    <div class="button-grid">
+        <button onclick="git('uno.html')">🎮 UNO</button>
+        <button onclick="git('matematik.html')">📊 MATEMATİK</button>
+        <button onclick="git('sudoku.html')">🧩 SUDOKU</button>
+        <button onclick="git('quiz.html')">🧠 QUIZ</button>
+        <button onclick="git('quiz.html')">❓ BİLMECE</button>
+        <button onclick="git('quiz.html')">🧊 BLOK</button>
+    </div>
+
+</div>
+
+<!-- SES -->
+<audio id="clickSound">
+<source src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=">
+</audio>
+
+<script>
+
+// isim
+let isim = localStorage.getItem("isim");
+if (!isim) {
+    isim = prompt("Adını gir:");
+    localStorage.setItem("isim", isim);
+}
+document.getElementById("welcome").innerText = "Hoş geldin " + isim + "!";
+
+// skor
+let skor = localStorage.getItem("skor") || 0;
+document.getElementById("score").innerText = skor;
+
+// git
+function git(sayfa) {
+    let ses = document.getElementById("clickSound");
+    ses.currentTime = 0;
+    ses.play();
+
+    skor++;
+    localStorage.setItem("skor", skor);
+
+    setTimeout(() => {
+        window.location.href = sayfa;
+    }, 200);
+}
+
+// dark mode
+function toggleMode() {
+    document.body.classList.toggle("dark");
+    localStorage.setItem("mode",
+        document.body.classList.contains("dark") ? "dark" : "light"
+    );
+}
+
+if(localStorage.getItem("mode")==="dark"){
+    document.body.classList.add("dark");
+}
+
+// cursor
+let cursor=document.getElementById("cursor");
+
+document.addEventListener("mousemove",(e)=>{
+    cursor.style.left=e.clientX+"px";
+    cursor.style.top=e.clientY+"px";
+});
+
+</script>
+
+</body>
+</html>

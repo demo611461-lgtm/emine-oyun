@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNO Oyunu</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial;
+    background: linear-gradient(270deg, #4facfe, #6a11cb, #2575fc);
+    background-size: 600% 600%;
+    animation: bgAnim 10s ease infinite;
+    color: white;
+    text-align: center;
+    transition: 0.4s;
+}
+.dark {
+    background: #111 !important;
+    color: #eee !important;
+}
+
+button {
+    margin: 10px;
+    padding: 12px 25px;
+    font-size: 18px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.game{
+    width:100%;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    align-items:center;
+    padding:20px;
+}
+
+.top-area{
+    width:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.bottom-area{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:15px;
+}
+
+.cards{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+}
+
+.card{
+    width:80px;
+    height:120px;
+    border-radius:15px;
+    cursor:pointer;
+    transition:0.2s;
+    border:4px solid white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:30px;
+    font-weight:bold;
+    user-select:none;
+}
+
+.card:hover{
+    transform:translateY(-10px);
+}
+
+.red{background:#e53935;color:white;}
+.blue{background:#1e88e5;color:white;}
+.green{background:#43a047;color:white;}
+.yellow{background:#fdd835;color:black;}
+
+.black{background:black;color:white;}
+
+.back{
+    background:linear-gradient(135deg,#111,#444);
+}
+
+.middle{
+    display:flex;
+    align-items:center;
+    gap:30px;
+}
+
+.deck{
+    width:80px;
+    height:120px;
+    background:linear-gradient(135deg,#111,#555);
+    border-radius:15px;
+    border:4px solid white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    cursor:pointer;
+    font-size:22px;
+    font-weight:bold;
+}
+
+.info{
+    text-align:center;
+}
+
+#unoButton{
+    background:#ff1744;
+    color:white;
+    font-size:20px;
+    font-weight:bold;
+    padding:10px 25px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    margin-top:10px;
+}
+
+.uno{
+    color:#ffeb3b;
+    font-size:28px;
+    font-weight:bold;
+}
+
+.win{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.9);
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    gap:20px;
+    z-index:999;
+}
+
+.win h1{
+    font-size:60px;
+}
+
+.modeBtn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: auto;
+    padding: 10px 15px;
+    font-size: 18px;
+    border-radius: 10px;
+}
+
+</style>
+</head>
+
+<body>
+
+    <!-- DARK MODE BUTONU -->
+<button class="modeBtn" onclick="toggleMode()">🌙</button>
+
+
+<div class="game">
+
+    <div class="top-area">
+        <div id="cpuCards" class="cards"></div>
+    </div>
+
+    <div class="middle">
+        <div class="deck" id="drawPile">+Kart</div>
+        <div id="centerCard"></div>
+    </div>
+
+    <div class="info">
+        <h2 id="turnText">Sıra: SENDE</h2>
+        <div id="unoText"></div>
+        <button id="unoButton">UNO!</button>
+    </div>
+
+    <div class="bottom-area">
+        <div id="playerCards" class="cards"></div>
+    </div>
+
+</div>
+
+<div class="win" id="winScreen">
+    <h1 id="winnerText"></h1>
+    <button onclick="location.reload()">Tekrar Oyna</button>
+</div>
+
+<script>
+let gameOver = false;
+
+const colors = ["red","blue","green","yellow"];
+const special = ["⛔","🔄","+2"];
+
+let deck = [];
+let player = [];
+let cpu = [];
+let currentCard = null;
+let currentColor = null;
+let playerTurn = true;
+
+let playerSaidUNO = false;
+let unoPenaltyApplied = false;
+
+let unoPenaltyTimer = null;
+let unoCountdownActive = false;
+
+function cpuPlay(){
+
+    if(gameOver) return; // 🛑 OYUN BİTTİYSE DUR
+
+    let index=cpu.findIndex(c=>canPlay(c));
+
+    if(index===-1){
+        drawCard(cpu);
+        playerTurn=true;
+        render();
+        return;
+    }
+    if(!playerTurn && !gameOver) setTimeout(cpuPlay,1000);
+}
+
+function createDeck(){
+
+    deck = [];
+
+    for(let color of colors){
+
+        for(let i=0;i<=9;i++){
+            deck.push({color,value:i});
+            deck.push({color,value:i});
+        }
+
+        for(let s of special){
+            deck.push({color,value:s});
+            deck.push({color,value:s});
+        }
+    }
+
+    for(let i=0;i<4;i++){
+        deck.push({color:"black",value:"+4"});
+        deck.push({color:"black",value:"🎨"});
+    }
+
+    shuffle(deck);
+}
+
+function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){
+        let j=Math.floor(Math.random()*(i+1));
+        [arr[i],arr[j]]=[arr[j],arr[i]];
+    }
+}
+
+function drawCard(hand){
+    if(deck.length===0) return;
+    hand.push(deck.pop());
+}
+
+function cpuChooseColor(){
+    let selected = colors[Math.floor(Math.random()*colors.length)];
+    alert("Renk = " + selected);
+    return selected;
+}
+
+function startGame(){
+
+    createDeck();
+
+    for(let i=0;i<7;i++){
+        drawCard(player);
+        drawCard(cpu);
+    }
+
+    let firstCard;
+
+do {
+    firstCard = deck.pop();
+} while(firstCard.value === "+4" || firstCard.value === "🎨");
+
+currentCard = firstCard;
+currentColor = currentCard.color;
+
+    render();
+}
+
+function createCardElement(card,hidden=false){
+
+    let div=document.createElement("div");
+    div.classList.add("card");
+
+    if(hidden){
+        div.classList.add("back");
+        div.innerHTML="UNO";
+        return div;
+    }
+
+    div.classList.add(card.color==="black"?"black":card.color);
+    div.innerHTML=card.value;
+
+    return div;
+}
+
+function render(){
+
+    const playerDiv=document.getElementById("playerCards");
+    const cpuDiv=document.getElementById("cpuCards");
+    const centerDiv=document.getElementById("centerCard");
+
+    playerDiv.innerHTML="";
+    cpuDiv.innerHTML="";
+    centerDiv.innerHTML="";
+
+    player.forEach((card,index)=>{
+        let el=createCardElement(card);
+        el.onclick=()=>playPlayerCard(index);
+        playerDiv.appendChild(el);
+    });
+
+    cpu.forEach(()=>{
+        cpuDiv.appendChild(createCardElement({},true));
+    });
+
+    centerDiv.appendChild(createCardElement(currentCard));
+
+    document.getElementById("turnText").innerText =
+        playerTurn ? "Sıra: Sende" : "Sıra: Bilgisayar";
+
+    checkUNO();
+}
+
+/* ================= UNO TIMER ================= */
+
+function startUnoTimer(){
+
+    clearTimeout(unoPenaltyTimer);
+
+    unoCountdownActive = true;
+
+    unoPenaltyTimer = setTimeout(()=>{
+
+        if(player.length === 1 && !playerSaidUNO){
+
+            drawCard(player);
+            drawCard(player);
+            drawCard(player);
+            drawCard(player);
+
+            alert("UNO demedin +4 kart ceza!");
+        }
+
+        unoCountdownActive = false;
+
+    }, 8000);
+}
+
+/* ============================================ */
+
+function canPlay(card){
+    return (
+        card.color===currentColor ||
+        card.value===currentCard.value ||
+        card.color==="black"
+    );
+}
+
+function chooseColor(callback){
+
+    const colorsList=["red","blue","green","yellow"];
+
+    let overlay=document.createElement("div");
+    overlay.style.position="fixed";
+    overlay.style.inset="0";
+    overlay.style.background="rgba(0,0,0,0.8)";
+    overlay.style.display="flex";
+    overlay.style.justifyContent="center";
+    overlay.style.alignItems="center";
+    overlay.style.zIndex="9999";
+
+    let box=document.createElement("div");
+    box.style.display="flex";
+    box.style.gap="20px";
+    box.style.background="#222";
+    box.style.padding="30px";
+    box.style.borderRadius="20px";
+
+    colorsList.forEach(color=>{
+        let btn=document.createElement("div");
+        btn.style.width="80px";
+        btn.style.height="80px";
+        btn.style.borderRadius="15px";
+        btn.style.cursor="pointer";
+        btn.style.border="4px solid white";
+        btn.style.background=color;
+
+        btn.onclick=()=>{
+            currentColor=color;
+            document.body.removeChild(overlay);
+            callback();
+        };
+
+        box.appendChild(btn);
+    });
+
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+}
+
+function playPlayerCard(index){
+    if(!playerTurn && !gameOver) setTimeout(cpuPlay,1000);
+
+    if(!playerTurn) return;
+
+    let card=player[index];
+
+    if(!canPlay(card)) return;
+
+    player.splice(index,1);
+    playerSaidUNO=false;
+
+    clearTimeout(unoPenaltyTimer);
+    unoCountdownActive=false;
+
+    if(player.length === 1){
+        startUnoTimer();
+    }
+
+    if(card.value==="🎨" || card.value==="+4"){
+
+        currentCard=card;
+        render();
+
+        chooseColor(()=>{
+
+            applyCard(card,"player");
+            render();
+
+            if(player.length===0) win("Sen Kazandın!");
+
+            if(!playerTurn) setTimeout(cpuPlay,1000);
+        });
+
+        return;
+    }
+
+    applyCard(card,"player");
+    render();
+
+    if(player.length===0) win("Sen Kazandın!");
+
+    if(!playerTurn) setTimeout(cpuPlay,1000);
+}
+
+function cpuPlay(){
+
+    let index=cpu.findIndex(c=>canPlay(c));
+
+    if(index===-1){
+        drawCard(cpu);
+        playerTurn=true;
+        render();
+        return;
+    }
+
+    let card=cpu[index];
+    cpu.splice(index,1);
+
+    currentCard=card;
+
+    if(card.value==="🎨" || card.value==="+4"){
+        currentColor = cpuChooseColor();
+    }
+
+    applyCard(card,"cpu");
+    render();
+
+    if(cpu.length===0) win("Bilgisayar Kazandı!");
+
+    if(!playerTurn) setTimeout(cpuPlay,1000);
+}
+
+function applyCard(card,owner){
+
+    currentCard=card;
+
+    if(card.color!=="black"){
+        currentColor=card.color;
+    }
+
+    if(card.value==="+2"){
+        if(owner==="player"){
+            drawCard(cpu);
+            drawCard(cpu);
+            playerTurn=true;
+        }else{
+            drawCard(player);
+            drawCard(player);
+            playerTurn=false;
+        }
+        return;
+    }
+
+    if(card.value==="+4"){
+        for(let i=0;i<4;i++){
+            owner==="player"?drawCard(cpu):drawCard(player);
+        }
+        playerTurn=owner!=="player";
+        return;
+    }
+
+    if(card.value==="⛔"||card.value==="🔄"){
+        playerTurn=owner==="player";
+        return;
+    }
+
+    playerTurn=owner!=="player";
+}
+
+function checkUNO(){
+
+    const unoText=document.getElementById("unoText");
+
+    if(player.length===1 && !playerSaidUNO){
+        unoText.innerHTML="UNO butonuna bas!";
+    }else if(player.length===1 && playerSaidUNO){
+        unoText.innerHTML="UNO DEDİN!";
+    }else if(cpu.length===1){
+        unoText.innerHTML="CPU UNO!";
+    }else{
+        unoText.innerHTML="";
+    }
+}
+
+function win(text){
+
+    gameOver = true;
+
+    document.getElementById("winScreen").style.display="flex";
+    document.getElementById("winnerText").innerText=text;
+}
+
+document.getElementById("unoButton").onclick=()=>{
+
+    if(player.length > 1){
+        drawCard(player);
+        drawCard(player);
+        alert("Erken UNO! +2 kart ceza!");
+        playerTurn = false;
+        render();
+        setTimeout(cpuPlay,1000);
+        return;
+    }
+
+    if(player.length === 1){
+        playerSaidUNO = true;
+        clearTimeout(unoPenaltyTimer);
+        unoCountdownActive=false;
+        render();
+    }
+};
+
+document.getElementById("drawPile").onclick=()=>{
+
+    if(!playerTurn) return;
+
+    drawCard(player);
+    playerSaidUNO=false;
+
+    clearTimeout(unoPenaltyTimer);
+    unoCountdownActive=false;
+
+    playerTurn=false;
+
+    render();
+
+    setTimeout(cpuPlay,1000);
+};
+
+/* DARK MODE */
+function toggleMode() {
+    document.body.classList.toggle("dark");
+
+    let mode = document.body.classList.contains("dark") ? "dark" : "light";
+    localStorage.setItem("mode", mode);
+}
+
+/* MODE YÜKLE */
+let savedMode = localStorage.getItem("mode");
+if (savedMode === "dark") {
+    document.body.classList.add("dark");
+}
+
+function anaSayfa(){
+    window.location.href = "index.html";
+}
+
+startGame();
+
+</script>
+
+ <button onclick="anaSayfa()">🏠 Ana Sayfa</button>
+
+</body>
+</html>

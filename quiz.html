@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Başkent Quiz</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: linear-gradient(270deg, #4facfe, #6a11cb, #2575fc);
+    background-size: 600% 600%;
+    animation: bgAnim 10s ease infinite;
+    color: white;
+    text-align: center;
+    transition: 0.4s;
+}
+
+.dark {
+    background: #111 !important;
+    color: #eee !important;
+}
+
+.container {
+    margin-top: 50px;
+    padding: 20px;
+}
+
+h1 {
+    font-size: 40px;
+}
+
+.question {
+    font-size: 24px;
+    margin: 20px 0;
+}
+
+button {
+    display: block;
+    width: 300px;
+    margin: 10px auto;
+    padding: 15px;
+    border: none;
+    border-radius: 10px;
+    font-size: 17px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: scale(1.05);
+}
+
+.correct {
+    background: green !important;
+    color: white;
+}
+
+.wrong {
+    background: red !important;
+    color: white;
+}
+
+#timer {
+    font-size: 22px;
+    margin: 20px;
+}
+
+#puan {
+    font-size: 24px;
+}
+
+/* DARK MODE BUTONU */
+.modeBtn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: auto;
+    padding: 10px 15px;
+    font-size: 18px;
+    border-radius: 10px;
+}
+</style>
+</head>
+<body>
+
+<!-- DARK MODE BUTONU -->
+<button class="modeBtn" onclick="toggleMode()">🌙</button>
+
+<div class="container">
+    <h1>🌍 Başkentler Quiz</h1>
+    <div id="timer">⏱ Süre: 10</div>
+    <div class="question" id="question"></div>
+    <div id="answers"></div>
+    <h2>⭐ Puan: <span id="puan">0</span></h2>
+
+    <button onclick="anaSayfa()">🏠 Ana Sayfa</button>
+</div>
+
+<script>
+
+const sorular = [
+    { soru: "Türkiye'nin başkenti neresidir?", secenekler: ["Ankara","Paris","Berlin","Tokyo"], cevap:"Ankara"},
+    { soru: "Fransa'nın başkenti neresidir?", secenekler: ["Berlin","Paris","Roma","Madrid"], cevap:"Paris"},
+    { soru: "Almanya'nın başkenti neresidir?", secenekler: ["Viyana","Berlin","Atina","Roma"], cevap:"Berlin"},
+    { soru: "İtalya'nın başkenti neresidir?", secenekler: ["Madrid","Ankara","Tokyo","Roma"], cevap:"Roma"},
+    { soru: "İspanya'nın başkenti neresidir?", secenekler: ["Madrid","Paris","Londra","Kahire"], cevap:"Madrid"},
+    { soru: "Japonya'nın başkenti neresidir?", secenekler: ["Pekin","Seul","Tokyo","Bangkok"], cevap:"Tokyo"},
+    { soru: "Amerika Birleşik Devletleri'nin başkenti neresidir?", secenekler: ["New York","Ottava","Washington DC","Moskova"], cevap:"Washington DC"},
+    { soru: "Rusya'nın başkenti neresidir?", secenekler: ["Moskova","Berlin","Paris","Roma"], cevap:"Moskova"},
+    { soru: "Çin'in başkenti neresidir?", secenekler: ["Tokyo","Seul","Pekin","Bangkok"], cevap:"Pekin"},
+    { soru: "Birleşik Krallık'ın başkenti neresidir?", secenekler: ["Londra","Dublin","Paris","Madrid"], cevap:"Londra"},
+    { soru: "Yunanistan'ın başkenti neresidir?", secenekler: ["Roma","Sofya","Kahire","Atina"], cevap:"Atina"},
+    { soru: "Mısır'ın başkenti neresidir?", secenekler: ["Kahire","Riyad","Ankara","Tahran"], cevap:"Kahire"},
+    { soru: "Brezilya'nın başkenti neresidir?", secenekler: ["Brezilya (Brasilia)","Buenos Aires","Lima","Santiago"], cevap:"Brezilya (Brasilia)"},
+    { soru: "Kanada'nın başkenti neresidir?", secenekler: ["Toronto","New York","Ottava","Vancouver"], cevap:"Ottava"},
+    { soru: "Avustralya'nın başkenti neresidir?", secenekler: ["Sidney","Kanberra","Melbourne","Auckland"], cevap:"Kanberra"}
+];
+
+sorular.sort(() => Math.random() - 0.5);
+
+let index = 0;
+let puan = 0;
+let sure = 10;
+let timer;
+
+function soruGoster() {
+    if(index >= sorular.length){
+        bitir();
+        return;
+    }
+
+    let q = sorular[index];
+    document.getElementById("question").innerText = q.soru;
+
+    let cevaplar = "";
+
+    q.secenekler.forEach(secenek => {
+        cevaplar += `<button onclick="kontrol(this,'${secenek}')">${secenek}</button>`;
+    });
+
+    document.getElementById("answers").innerHTML = cevaplar;
+
+    sayacBaslat();
+}
+
+function kontrol(btn,secilen){
+    clearInterval(timer);
+
+    let dogru = sorular[index].cevap;
+
+    if(secilen === dogru){
+        btn.classList.add("correct");
+        puan += 10;
+    } else {
+        btn.classList.add("wrong");
+
+        document.getElementById("answers").innerHTML += `
+            <div style="margin-top:10px;font-size:18px;color:yellow;">
+                ❗ Doğru cevap: <b>${dogru}</b>
+            </div>
+        `;
+    }
+
+    document.getElementById("puan").innerText = puan;
+
+    setTimeout(() => {
+        index++;
+        sure = 10;
+        soruGoster();
+    }, 1200);
+}
+
+function sayacBaslat(){
+    clearInterval(timer);
+
+    timer = setInterval(() => {
+        sure--;
+        document.getElementById("timer").innerText = "⏱ Süre: " + sure;
+
+        if(sure <= 0){
+            clearInterval(timer);
+            index++;
+            sure = 10;
+            soruGoster();
+        }
+    },1000);
+}
+
+function bitir(){
+    let toplam = parseInt(localStorage.getItem("skor")) || 0;
+    toplam += puan;
+    localStorage.setItem("skor", toplam);
+
+    document.querySelector(".container").innerHTML = `
+        <h1>🎉 Quiz Bitti!</h1>
+        <h2>Puanın: ${puan}</h2>
+        <h3>Ana Skor Güncellendi</h3>
+        <button onclick="anaSayfa()">Ana Sayfaya Dön</button>
+    `;
+}
+
+function anaSayfa(){
+    window.location.href = "index.html";
+}
+
+/* DARK MODE */
+function toggleMode() {
+    document.body.classList.toggle("dark");
+
+    let mode = document.body.classList.contains("dark") ? "dark" : "light";
+    localStorage.setItem("mode", mode);
+}
+
+/* MODE YÜKLE */
+let savedMode = localStorage.getItem("mode");
+if (savedMode === "dark") {
+    document.body.classList.add("dark");
+}
+
+soruGoster();
+
+</script>
+
+</body>
+</html>

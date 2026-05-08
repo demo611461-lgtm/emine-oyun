@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Matematik Hafıza Oyunu</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: linear-gradient(270deg, #4facfe, #6a11cb, #2575fc);
+    background-size: 600% 600%;
+    animation: bgAnim 10s ease infinite;
+    color: white;
+    text-align: center;
+    transition: 0.4s;
+}
+
+.dark {
+    background: #111 !important;
+    color: #eee !important;
+}
+
+h1 { margin-top: 20px; }
+
+#screen {
+    margin-top: 40px;
+    height: 120px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.box {
+    width: 120px;
+    height: 120px;
+    background: white;
+    border-radius: 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 50px;
+    font-weight: bold;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    animation: pop 0.25s ease;
+}
+
+@keyframes pop {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+button {
+    margin: 10px;
+    padding: 12px 25px;
+    font-size: 18px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+input {
+    padding: 10px;
+    font-size: 18px;
+    width: 150px;
+    text-align: center;
+}
+
+#panel {
+    margin-top: 20px;
+}
+
+.hidden {
+    display: none;
+}
+
+/* DARK MODE BUTONU */
+.modeBtn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: auto;
+    padding: 10px 15px;
+    font-size: 18px;
+    border-radius: 10px;
+}
+</style>
+</head>
+<body>
+
+<!-- DARK MODE BUTONU -->
+<button class="modeBtn" onclick="toggleMode()">🌙</button>
+
+<h1>📊 Matematik Hafıza Oyunu</h1>
+
+<div>
+<button onclick="baslat('+')">➕ Toplama</button>
+<button onclick="baslat('-')">➖ Çıkarma</button>
+<button onclick="baslat('*')">✖ Çarpma</button>
+</div>
+
+<div id="screen">İşlem seç</div>
+
+<div id="panel" class="hidden">
+    <input id="input" type="number" placeholder="Sonucu yaz">
+    <button onclick="kontrol()">Gönder</button>
+</div>
+
+<h3>⭐ Puan: <span id="score">0</span></h3>
+
+<button onclick="anaSayfa()">🏠 Ana Sayfa</button>
+
+<!-- SES -->
+<audio id="dogru">
+<source src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=">
+</audio>
+
+<audio id="yanlis">
+<source src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=">
+</audio>
+
+<script>
+
+let islem;
+let sayilar = [];
+let sonuc = 0;
+let puan = 0;
+
+let i = 0;
+let timer = null;
+
+function baslat(secim) {
+    islem = secim;
+    sayilar = [];
+    i = 0;
+
+    document.getElementById("panel").classList.add("hidden");
+
+    let last = null;
+
+    for (let j = 0; j < 7; j++) {
+        let num;
+        do {
+            num = Math.floor(Math.random() * 10) + 1;
+        } while (num === last);
+
+        sayilar.push(num);
+        last = num;
+    }
+
+    clearInterval(timer);
+
+    timer = setInterval(() => {
+
+        document.getElementById("screen").innerHTML =
+            `<div class="box">${sayilar[i]}</div>`;
+
+        i++;
+
+        if (i >= sayilar.length) {
+            clearInterval(timer);
+
+            setTimeout(() => {
+                hesapla();
+                document.getElementById("screen").innerHTML = "<h2>Sonucu yaz 👇</h2>";
+                document.getElementById("panel").classList.remove("hidden");
+            }, 2000);
+        }
+
+    }, 2000);
+}
+
+function hesapla() {
+    if (islem === "+") {
+        sonuc = sayilar.reduce((a,b) => a + b);
+    }
+
+    if (islem === "-") {
+        sonuc = sayilar.reduce((a,b) => a - b);
+    }
+
+    if (islem === "*") {
+        sonuc = sayilar.reduce((a,b) => a * b);
+    }
+}
+
+function kontrol() {
+    let user = Number(document.getElementById("input").value);
+
+    if (user === sonuc) {
+        puan += 20;
+        document.getElementById("dogru").play();
+        document.getElementById("screen").innerHTML = "<h2>✔ DOĞRU!</h2>";
+    } else {
+        document.getElementById("yanlis").play();
+        document.getElementById("screen").innerHTML = "<h2>❌ YANLIŞ! Doğru: " + sonuc + "</h2>";
+    }
+
+    document.getElementById("score").innerText = puan;
+
+    setTimeout(() => {
+        document.getElementById("input").value = "";
+        document.getElementById("panel").classList.add("hidden");
+        document.getElementById("screen").innerText = "İşlem seç";
+    }, 2000);
+}
+
+function anaSayfa() {
+    let toplam = localStorage.getItem("skor") || 0;
+    toplam = parseInt(toplam) + puan;
+    localStorage.setItem("skor", toplam);
+
+    window.location.href = "index.html";
+}
+
+/* DARK MODE */
+function toggleMode() {
+    document.body.classList.toggle("dark");
+
+    let mode = document.body.classList.contains("dark") ? "dark" : "light";
+    localStorage.setItem("mode", mode);
+}
+
+/* MODE YÜKLE */
+let savedMode = localStorage.getItem("mode");
+if (savedMode === "dark") {
+    document.body.classList.add("dark");
+}
+
+</script>
+
+</body>
+</html>
